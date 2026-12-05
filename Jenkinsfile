@@ -12,7 +12,7 @@ pipeline {
 
     stages {
 
-        // Retrieve the final project branch from GitHub.
+        // Retrieve application source code from GitHub.
         stage('Checkout Source') {
             steps {
                 script {
@@ -29,7 +29,7 @@ pipeline {
             }
         }
 
-        // Build a uniquely tagged Docker image.
+        // Build a versioned Docker image.
         stage('Build Docker Image') {
             steps {
                 bat '"C:\\Users\\Owner\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin\\docker.exe" version'
@@ -38,67 +38,79 @@ pipeline {
             }
         }
 
-        // Initialize and validate Terraform.
+        // Initialize Terraform and preview deployment.
         stage('Terraform Validate and Plan') {
             steps {
                 dir('terraform') {
                     withEnv([
                         'PATH+TERRAFORM=C:\\Users\\Owner\\AppData\\Local\\Microsoft\\WinGet\\Links'
                     ]) {
-                        // Verify Terraform is accessible.
                         bat 'where terraform'
                         bat 'terraform version'
 
-                        // Initialize the Terraform provider.
                         bat 'terraform init -input=false'
-
-                        // Validate the infrastructure configuration.
                         bat 'terraform validate'
 
-                        // Preview deployment using this build's image.
                         bat 'terraform plan -input=false -var="image_name=buildprocessdemo:final-%BUILD_NUMBER%" -out=staging.tfplan'
                     }
                 }
             }
         }
 
-        // Deploy the Docker image using Terraform.
+        // Deploy the newly generated Docker image.
         stage('Deploy Staging') {
             steps {
                 dir('terraform') {
                     withEnv([
                         'PATH+TERRAFORM=C:\\Users\\Owner\\AppData\\Local\\Microsoft\\WinGet\\Links'
                     ]) {
-                        // Apply the saved Terraform plan.
                         bat 'terraform apply -input=false staging.tfplan'
-
-                        // Display the deployed application URL.
                         bat 'terraform output application_url'
                     }
                 }
             }
         }
 
-        // Verify the deployed application is responding.
+        // Verify that the application responds correctly.
         stage('Smoke Test') {
             steps {
                 bat 'powershell -NoProfile -ExecutionPolicy Bypass -File scripts\\smoke-test.ps1'
+            }
+        }
+
+        // Advanced enhancement:
+        // Automatically verify deployment performance.
+        stage('Automated Performance Test') {
+            steps {
+                echo 'Starting Grafana k6 performance testing...'
+
+                // Run load test and evaluate configured thresholds.
+                bat '"C:\\Program Files\\k6\\k6.exe" run scripts\\load-test.js'
+
+                echo 'Performance testing completed successfully.'
             }
         }
     }
 
     post {
 
-        // Publish JUnit results even if the pipeline fails.
+        // Publish unit test results.
         always {
             junit testResults: 'target/surefire-reports/*.xml',
                   allowEmptyResults: false
         }
 
-        // Archive the packaged JAR after success.
+        // Archive the JAR when the pipeline succeeds.
         success {
             archiveArtifacts artifacts: 'target/*.jar',
                              fingerprint: true
+
+            echo 'All DevOps pipeline stages completed successfully.'
+        }
+
+        // Report pipeline failure.
+        failure {
+            echo 'Pipeline failed. Review the console output for details.'
         }
     }
 }
