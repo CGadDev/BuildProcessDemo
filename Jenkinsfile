@@ -1,9 +1,15 @@
+
 pipeline {
     agent any
 
     tools {
         jdk 'JDK-21'
         maven 'Maven-3'
+    }
+
+    environment {
+        // Make Terraform accessible to Jenkins on Windows.
+        PATH+TERRAFORM = 'C:\\Users\\Owner\\AppData\\Local\\Microsoft\\WinGet\\Links'
     }
 
     options {
@@ -42,10 +48,16 @@ pipeline {
         stage('Terraform Validate and Plan') {
             steps {
                 dir('terraform') {
+
+                    // Verify Jenkins can locate Terraform.
+                    bat 'where terraform'
                     bat 'terraform version'
+
+                    // Initialize and validate infrastructure.
                     bat 'terraform init -input=false'
                     bat 'terraform validate'
 
+                    // Preview deployment using this build's image.
                     bat 'terraform plan -input=false -var="image_name=buildprocessdemo:final-%BUILD_NUMBER%" -out=staging.tfplan'
                 }
             }
@@ -61,7 +73,7 @@ pipeline {
             }
         }
 
-        // Verify that the deployed application is responding.
+        // Verify the deployed application is responding.
         stage('Smoke Test') {
             steps {
                 bat 'powershell -NoProfile -ExecutionPolicy Bypass -File scripts\\smoke-test.ps1'
@@ -70,6 +82,7 @@ pipeline {
     }
 
     post {
+
         // Publish JUnit results even if the pipeline fails.
         always {
             junit testResults: 'target/surefire-reports/*.xml',
