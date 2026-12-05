@@ -1,454 +1,646 @@
-# BuildProcessDemo
+# BuildProcessDemo - CEN4802 Final Project
 
 ## Project Overview
 
 BuildProcessDemo is a Java web application developed for CEN4802 - Software Integration, Configuration, and Testing.
 
-The application uses Java's built-in HTTP server and Maven for building, testing, and packaging. The project has also been used to demonstrate unit testing, continuous integration, Docker containerization, Kubernetes deployment, application logging, and Infrastructure as Code.
+The application uses Java's built-in HTTP server to provide basic web functionality, including personalized greetings and server status information.
 
-## Application Logging
+The purpose of this final project is to demonstrate an integrated DevOps workflow involving software development, automated testing, continuous integration, containerization, deployment, logging, monitoring, profiling, and Infrastructure as Code.
 
-The application includes logging using Java's built-in java.util.logging framework.
+The final implementation extends previous coursework by integrating automated staging deployment, HTTP smoke testing, and Grafana k6 performance testing into the Jenkins pipeline.
 
-Logging is integrated into the application's HTTP request handling to record successful operations, unsupported endpoints, and processing failures.
+## Technologies Used
 
-The application uses four logging levels:
+- Java 17 - Application runtime
+- JDK 21 - Development and Jenkins build environment
+- Eclipse IDE - Application development
+- Git and GitHub - Version control
+- Apache Maven - Build automation
+- JUnit - Unit testing
+- Jenkins - Continuous integration and deployment automation
+- Docker Desktop - Containerization and deployment
+- Kubernetes - Container orchestration
+- Terraform - Infrastructure as Code
+- Grafana k6 - Automated performance testing
+- VisualVM - Software profiling
+- java.util.logging - Application logging
+- PowerShell - Testing and troubleshooting
 
-- INFO: Records successful requests and application startup.
-- WARNING: Records unsupported endpoints and invalid request parameters.
-- SEVERE: Records processing failures and exception details.
-- FINE: Records additional information about incoming requests.
+## Application Functionality
 
-## Logging Configuration
+BuildProcessDemo provides several HTTP endpoints.
 
-The logging configuration is located at:
+- `/` - Displays the application homepage.
+- `/status` - Displays the server status.
+- `/greet?name=DevOps` - Displays a personalized greeting.
+- `/unknown` - Returns HTTP 404 for an unsupported endpoint.
+- `/simulate-error` - Demonstrates HTTP 500 error handling.
 
-src/main/resources/logging.properties
+The application runs locally on port 8081.
 
-Logs are written to two destinations:
+Local application URL:
 
-- Eclipse Console for viewing application activity as it occurs.
-- logs directory for saving entries that can be examined later.
+http://localhost:8081/greet?name=DevOps
 
-Log entries include timestamps, severity levels, and descriptive messages.
+The Terraform-deployed application uses port 8095.
 
-The file handler supports log rotation with a maximum size of approximately 1 MB per file and three retained generations.
+Deployed application URL:
 
-The logging level can be changed in logging.properties to control how much information is recorded.
+http://localhost:8095/greet?name=DevOps
 
-## Building and Running the Application
+## Integrated DevOps Workflow
 
-Requirements:
+The final project demonstrates how multiple DevOps tools work together to support the software development lifecycle.
 
-- Java JDK 17
-- Apache Maven or Eclipse with Maven integration
+The workflow consists of the following stages:
 
-To build the application, run:
+1. Source code is maintained in GitHub.
+2. Jenkins retrieves the application source code.
+3. Maven compiles the application and executes JUnit tests.
+4. Maven packages the application into a JAR file.
+5. Docker creates a container image using the packaged application.
+6. Terraform validates and provisions the deployment infrastructure.
+7. Jenkins deploys the application using Terraform.
+8. An automated PowerShell smoke test verifies the deployment.
+9. Grafana k6 executes automated performance testing.
+10. Jenkins reports the results and archives the generated JAR after a successful build.
+
+Application logging, Docker monitoring, and VisualVM profiling provide additional information about runtime behavior and performance.
+
+## Version Control
+
+Git and GitHub are used to manage application source code and configuration files.
+
+Repository: https://github.com/CGadDev/BuildProcessDemo
+
+Final project branch: `final-project-devops`
+
+The final project was developed in a separate branch to preserve the previous implementations.
+
+Git provides a history of application changes, allowing earlier versions to be reviewed and restored when necessary.
+
+## Build Automation
+
+Apache Maven is used to compile, test, and package the application.
+
+The primary build command is:
 
     mvn clean package
 
-Alternatively, use Eclipse's Maven Build option with the clean package goal.
+Maven can also be executed through Eclipse using Run As > Maven build.
 
-To start the application using the compiled classes, run:
+The Maven build produces the application JAR file in the target directory.
 
-    java -cp target/classes com.christina.builddemo.BuildServer
+Using Maven ensures that the application follows a consistent build process.
 
-The application runs on port 8081.
+## Unit Testing
 
-## Application Endpoints
+JUnit is used to verify application functionality through automated tests.
 
-The following endpoints are defined in the application source code:
+The existing test suite includes eight tests.
 
-- http://localhost:8081/
-  Displays the application homepage.
-
-- http://localhost:8081/status
-  Displays the server status.
-
-- http://localhost:8081/greet?name=Christina
-  Displays a personalized greeting.
-
-- http://localhost:8081/unknown
-  Returns HTTP 404 and generates a WARNING entry.
-
-- http://localhost:8081/simulate-error
-  Returns HTTP 500 and generates a SEVERE entry with exception details.
-
-The available endpoints in a Docker deployment depend on the application version packaged into the image.
-
-## Generating Log Entries
-
-While the application is running, PowerShell can be used to generate requests.
-
-The following command sends 120 requests to the status endpoint:
-
-    1..120 | ForEach-Object {
-        curl.exe -s -o NUL http://localhost:8081/status
-    }
-
-Each successful request generates an INFO entry.
-
-During the logging assignment, 123 successful status request entries were verified.
-
-## Examining and Filtering Logs
-
-The generated logs can be examined using PowerShell.
-
-To view recent log entries:
-
-    Get-Content .\logs\buildprocess.0.log -Tail 20
-
-To count successful status requests:
-
-    $logs = Get-ChildItem .\logs\*.log
-
-    (Get-Content $logs.FullName |
-        Select-String "INFO Request completed: method=GET, path=/status, status=200").Count
-
-To find warnings and severe errors:
-
-    Get-Content .\logs\*.log |
-        Select-String "WARNING|SEVERE"
-
-To examine requests to the status endpoint:
-
-    Get-Content .\logs\*.log |
-        Select-String "path=/status" |
-        Select-Object -First 10
-
-These commands help identify specific events and patterns without manually examining every log entry.
-
-## Modifying Logging Levels
-
-The logging configuration can be modified to enable additional diagnostic information.
-
-For normal informational logging, use:
-
-    com.christina.builddemo.BuildServer.level=INFO
-
-For more detailed logging, use:
-
-    com.christina.builddemo.BuildServer.level=FINE
-
-The console and file handlers must also allow FINE messages.
-
-After modifying the configuration, rebuild and restart the application.
-
-Enabling FINE logging records additional request details, including the HTTP method, requested path, and client address.
-
-## Testing
-
-The existing JUnit test suite was executed after implementing the logging changes.
-
-Results:
+Verified results:
 
 - Tests executed: 8
 - Failures: 0
 - Errors: 0
 - Skipped: 0
-- Maven build: SUCCESS
+- Build result: SUCCESS
 
-The application was also tested using successful HTTP requests, invalid endpoints, and a simulated processing failure.
+Jenkins automatically executes the tests during the build stage.
+
+If the Maven build or tests fail, the pipeline does not continue to the deployment stages.
+
+## Continuous Integration
+
+Jenkins automates the application build, testing, containerization, deployment, and performance validation processes.
+
+The pipeline configuration is stored in the Jenkinsfile.
+
+Final Jenkins job: `BuildProcessDemo-Final`
+
+The pipeline contains seven stages:
+
+1. Checkout Source
+2. Build, Test, and Package
+3. Build Docker Image
+4. Terraform Validate and Plan
+5. Deploy Staging
+6. Smoke Test
+7. Automated Performance Test
+
+Jenkins retrieves the source code from GitHub and executes the stages in sequence.
+
+The pipeline also publishes JUnit results and archives the packaged JAR after a successful build.
+
+Jenkins build #5 completed successfully on December 5, 2026.
+
+This demonstrates that the integrated workflow can build, deploy, and validate the application automatically.
+
+## Application Containerization
+
+Docker is used to package BuildProcessDemo into a container image.
+
+The Dockerfile uses the Eclipse Temurin Java 17 runtime.
+
+The Docker image contains the application JAR and starts the Java web server using:
+
+    java -jar /app/app.jar
+
+The application listens on internal port 8081.
+
+Jenkins builds Docker images using a unique tag based on the Jenkins build number.
+
+For example:
+
+    buildprocessdemo:final-5
+
+The existing images can be viewed using:
+
+    docker images buildprocessdemo
+
+Containerization provides a consistent application runtime and simplifies deployment.
 
 ## Infrastructure as Code
 
-### Overview
+Terraform is used to manage the application's Docker infrastructure through declarative configuration.
 
-The Infrastructure as Code assignment extends the existing BuildProcessDemo deployment workflow by introducing Terraform to provision and manage Docker infrastructure through declarative configuration files.
+The configuration is stored in:
 
-Previously, the application's deployment environment was managed through Docker commands and Jenkins automation. Terraform provides an additional approach that allows infrastructure resources to be defined, validated, created, modified, and removed through a consistent configuration.
+`terraform/main.tf`
 
-The implementation uses Terraform with Docker Desktop to manage a dedicated network and application container without requiring a cloud account or paid infrastructure services.
+Terraform uses the Kreuzwerker Docker provider to communicate with Docker Desktop on Windows.
 
-### IaC Environment
+The configuration manages two resources:
 
-The implementation was completed using:
+- A Docker network named `build-demo-iac-network`.
+- A Docker container named `build-demo-iac`.
 
-- Terraform v1.17.1
-- Docker Desktop
-- Docker Engine v29.8.2
-- Kreuzwerker Docker Provider v4.6.0
-- Windows PowerShell
-- Java 17
-- Apache Maven
-
-The Terraform configuration is stored in:
-
-terraform/main.tf
-
-Terraform connects to Docker Desktop through the Windows Docker Engine named pipe.
-
-### Infrastructure Configuration
-
-The Terraform configuration defines two managed resources:
-
-- Docker Network: A dedicated bridge network named build-demo-iac-network, used to provide network connectivity for the application container.
-- Docker Container: A container named build-demo-iac, used to run the existing BuildProcessDemo Java application.
-
-The configuration also references the existing build-process-demo:v2 Docker image through a Terraform data source. The image itself is not created or managed by Terraform.
-
-The initial infrastructure configuration used the following settings:
-
-- Container name: build-demo-iac
-- Docker network: build-demo-iac-network
-- Docker image: build-process-demo:v2
-- Internal port: 8081
-- External port: 8090
-- Memory allocation: 512 MiB
-
-The final configuration uses:
+The deployed container uses the following settings:
 
 - Internal port: 8081
 - External port: 8095
-- Memory allocation: 768 MiB
+- Memory limit: 768 MiB
+- Host address: 127.0.0.1
 
-### Preparing the Application
+Terraform initialization:
 
-Before using Terraform, Docker Desktop must be running with Linux containers enabled.
+    terraform -chdir=terraform init
 
-From the BuildProcessDemo project directory, the application can be built using Maven:
+Terraform validation:
 
-    mvn clean package
+    terraform -chdir=terraform validate
 
-The Docker image can then be built using the existing Dockerfile:
+Terraform planning example:
 
-    docker build -t build-process-demo:v2 .
+    terraform -chdir=terraform plan -var="image_name=buildprocessdemo:final-5"
 
-The Terraform configuration references this image when provisioning the application container.
+The image referenced in the plan must already exist in Docker.
 
-### Terraform Initialization and Validation
+The final Terraform configuration accepts the Docker image name as a variable.
 
-Navigate to the Terraform directory:
+This allows Jenkins to automatically deploy the image generated during the current build.
 
-    cd terraform
+During initial verification, Terraform successfully generated a plan containing two resources to create.
 
-Initialize the Terraform working directory:
+Terraform state is maintained in the Jenkins workspace during automated deployments. The workspace must be preserved between builds to maintain consistent infrastructure management.
 
-    terraform init
+## Advanced Enhancement 1 - Automated Staging Deployment
 
-This command initializes the configuration and downloads the required Docker provider.
+The first advanced enhancement integrates Terraform deployment directly into Jenkins.
 
-Format and validate the configuration:
+Previously, application builds and infrastructure management were demonstrated separately.
 
-    terraform fmt
+The final project connects these processes into a single pipeline.
 
-    terraform validate
+After the Java application passes its unit tests, Jenkins builds the Docker image.
 
-During implementation, Terraform initialization completed successfully and the configuration passed validation.
+Jenkins then passes the generated image name to Terraform.
 
-### Infrastructure Planning
+Terraform provisions or updates the staging container and network using the provided configuration.
 
-Before provisioning the infrastructure, generate an execution plan:
+This reduces manual deployment steps and improves consistency between builds.
 
-    terraform plan
+## Advanced Enhancement 2 - Automated Smoke Testing
 
-Terraform compares the declarative configuration with the current infrastructure state and identifies the resources that must be created, modified, or removed.
+The project includes an automated PowerShell smoke test.
 
-The initial execution plan proposed creating two resources:
+Script location:
 
-- One Docker application container.
-- One dedicated Docker bridge network.
+`scripts/smoke-test.ps1`
 
-The initial plan reported:
+The smoke test verifies the application after deployment.
 
-Plan: 2 to add, 0 to change, 0 to destroy.
+It sends an HTTP request to:
 
-This confirmed that Terraform was prepared to provision the required resources without modifying or removing unrelated infrastructure.
+http://127.0.0.1:8095/greet?name=DevOps
 
-### Infrastructure Provisioning
+The test verifies:
 
-After reviewing the execution plan, provision the resources using:
+- The application responds successfully.
+- The HTTP status code is 200.
+- The response contains the expected greeting.
 
-    terraform apply
+The script includes retries to allow the application time to start.
 
-Enter yes when prompted to confirm the operation.
+If the application does not respond correctly, the test fails and Jenkins stops the pipeline.
 
-The initial provisioning completed successfully and reported:
+This prevents a deployment from being considered successful based only on container creation.
 
-Apply complete! Resources: 2 added, 0 changed, 0 destroyed.
+## Advanced Enhancement 3 - Automated Performance Testing
 
-Terraform created the dedicated Docker network and application container using the existing BuildProcessDemo image.
+Grafana k6 is used to evaluate application performance under simulated HTTP traffic.
 
-The resulting infrastructure was inspected using:
+Script location:
 
-    terraform state list
+`scripts/load-test.js`
 
-    docker ps --filter "name=build-demo-iac"
+The performance test gradually increases the number of virtual users.
 
-    docker network ls --filter "name=build-demo-iac-network"
+The configured stages are:
 
-The initial application was successfully accessed through:
+1. Increase to 5 virtual users over 5 seconds.
+2. Increase to 20 virtual users over 15 seconds.
+3. Decrease to 0 virtual users over 5 seconds.
 
-http://localhost:8090
+The performance test evaluates the following thresholds:
 
-The application homepage loaded correctly, confirming that the Terraform-managed container supported the execution of the Java web application.
+- HTTP request failure rate below 1%.
+- 95th percentile response time below 500 milliseconds.
+- Successful response checks above 99%.
 
-### Infrastructure Modification
+Each request verifies that the application returns HTTP status 200 and contains the expected greeting.
 
-To demonstrate infrastructure modification, the Terraform configuration was updated to change the container's memory allocation and external port.
+If a performance threshold fails, k6 returns an error code that causes the Jenkins stage to fail.
 
-The original configuration used:
+This provides an automated performance quality gate.
 
-- External port: 8090
-- Memory allocation: 512 MiB
+### Performance Testing Results
 
-The modified configuration increased the memory allocation to 768 MiB and initially attempted to use external port 8091.
+Testing against the Terraform-deployed application produced:
 
-After updating the configuration, the following commands were executed:
+- HTTP requests: 819
+- Successful checks: 1,638
+- Failed requests: 0%
+- 95th percentile response time: 2.72 milliseconds
 
-    terraform fmt
+Additional testing against the locally running Java application produced:
 
-    terraform validate
+- HTTP requests: 825
+- Successful checks: 1,650
+- Failed requests: 0%
+- 95th percentile response time: 1.03 milliseconds
 
-    terraform plan
+All configured performance thresholds passed.
 
-Terraform identified that the existing container required replacement to apply the updated port configuration. The dedicated Docker network did not require replacement.
+These results demonstrate successful application performance under the tested workload.
 
-The modification plan reported:
+### Running the Performance Test
 
-Plan: 1 to add, 0 to change, 1 to destroy.
+To test the deployed application:
 
-During the initial modification attempt, Docker encountered an error because port 8091 was already occupied by another process. Terraform removed the previous container, but the replacement could not start.
+    k6 run .\scripts\load-test.js
 
-The conflicting process was investigated using PowerShell commands, including:
+To test the application running locally through Eclipse:
 
-    netstat -ano | findstr ":8091"
+    $env:TARGET_URL = "http://127.0.0.1:8081"
+    k6 run .\scripts\load-test.js
+    Remove-Item Env:\TARGET_URL
 
-    Get-Process -Id 10412
+The TARGET_URL environment variable allows the same testing script to target different application environments.
 
-The process was identified as erl.exe, an Erlang runtime process.
+## Application Logging
 
-Rather than terminating an unrelated process, the Terraform configuration was updated to use external port 8095.
+BuildProcessDemo uses Java's built-in java.util.logging framework.
 
-The revised configuration was validated and reviewed before running:
+Logging is integrated into the HTTP request handling process.
 
-    terraform apply
+The application supports four logging levels:
 
-Terraform successfully replaced the incomplete container while retaining the existing Docker network.
+- INFO - Records successful requests and application startup.
+- WARNING - Records unsupported endpoints and invalid parameters.
+- SEVERE - Records processing failures and exceptions.
+- FINE - Records additional diagnostic information.
 
-The completed operation reported:
+The logging configuration is stored in:
 
-Apply complete! Resources: 1 added, 0 changed, 1 destroyed.
+`src/main/resources/logging.properties`
 
-### Infrastructure Modification Verification
+Application logs are written to the console and log files.
 
-After applying the modified configuration, the container was verified using:
+The file handler supports log rotation with a maximum file size of approximately 1 MB and three retained generations.
 
-    docker ps --filter "name=build-demo-iac"
+Logs inside the deployed Docker container are stored in:
 
-The output confirmed that the replacement container was running and that external port 8095 was mapped to internal port 8081.
+`/app/logs`
 
-The memory allocation was verified using:
+To view recent console logs:
 
-    docker inspect build-demo-iac --format '{{.HostConfig.Memory}}'
+    docker logs --tail 40 build-demo-iac
 
-The command returned:
+To inspect log files inside the container:
 
-805306368
+    docker exec build-demo-iac sh -c "ls -lh /app/logs"
 
-This confirmed that the container was configured with 768 MiB of memory.
+During final project verification, the deployed container contained an active application log file of approximately 139 KB.
 
-Terraform's state was also examined using:
+The logs showed successful HTTP GET requests generated during performance testing.
 
-    terraform state list
+File logging and console logging provide useful information for troubleshooting application behavior.
 
-The state confirmed that Terraform continued to track the application container and dedicated Docker network.
+## Systems Monitoring
 
-Finally, the application homepage was accessed through:
+Docker Stats and Docker Top are used to inspect application resource usage.
 
-http://localhost:8095
+To monitor container resources:
 
-The homepage loaded successfully, confirming that the updated infrastructure supported the intended application environment.
+    docker stats build-demo-iac
 
-### Infrastructure Removal
+To capture a single resource snapshot:
 
-After verifying the modified infrastructure, the managed resources were removed using Terraform.
+    docker stats --no-stream build-demo-iac
 
-A destruction plan was generated using:
+During one monitoring snapshot, the deployed application reported:
 
-    terraform plan -destroy
+- CPU usage: 0.07%
+- Memory usage: 73.44 MiB
+- Memory limit: 768 MiB
+- Memory utilization: 9.56%
+- Process count: 16
 
-The plan reported:
+These values represent a point-in-time measurement after testing.
 
-Plan: 0 to add, 0 to change, 2 to destroy.
+Docker Stats can also display resource usage continuously while k6 generates HTTP traffic.
 
-This indicated that Terraform planned to remove the application container and dedicated Docker network.
+To view running container processes:
 
-The removal operation was performed using:
+    docker top build-demo-iac
 
-    terraform destroy
+This command confirmed that the container was executing the Java application using:
 
-After entering yes to confirm the operation, Terraform successfully removed both resources.
+    java -jar /app/app.jar
 
-The operation reported:
+Systems monitoring helps identify resource consumption and provides information for troubleshooting.
 
-Destroy complete! Resources: 2 destroyed.
+## Software Profiling
 
-### Infrastructure Removal Verification
+VisualVM is used to examine CPU activity, memory consumption, loaded classes, and thread behavior.
 
-After the removal operation, Terraform's remaining state was checked using:
+The application was launched locally through Eclipse and attached to VisualVM.
 
-    terraform state list
+The Java process was identified as:
 
-The command returned no managed resources.
+`com.christina.builddemo.BuildServer`
 
-Docker was also checked using:
+### Baseline Monitoring
 
-    docker ps -a --filter "name=build-demo-iac"
+Initial VisualVM observations included:
 
-    docker network ls --filter "name=build-demo-iac-network"
+- CPU usage: Approximately 0.2%
+- Used heap memory: Approximately 21 MB
+- Live threads: 16
+- Loaded classes: 3,068
 
-Both commands returned empty resource listings, confirming that the application container and dedicated network had been removed.
+These measurements provided a baseline for observing application behavior.
 
-The existing Docker image, application source files, and unrelated Docker infrastructure were not removed.
+### Monitoring Under Load
 
-### Implementation Analysis
+Grafana k6 was used to generate HTTP traffic against the locally running application on port 8081.
 
-Implementing Infrastructure as Code helped me better understand how application infrastructure can be managed through declarative configuration rather than relying entirely on manually executed Docker commands. My previous workflow used Maven, Jenkins, and Docker to build, test, and deploy the application. Terraform extended this workflow by allowing me to define the required infrastructure resources and manage their lifecycle through configuration files.
+VisualVM was used to monitor changes in JVM activity.
 
-One of the main advantages was the ability to generate execution plans before applying changes. During initial provisioning, Terraform identified the two resources that needed to be created. During the modification stage, it recognized that changing the container's published port required replacing the container while keeping the existing network intact. This made it easier to understand what changes would occur before executing them.
+A later screenshot showed approximately:
 
-The most significant challenge involved a port conflict during the infrastructure modification. Although the Terraform configuration passed validation, Docker could not start the replacement container because another process was already using port 8091. I investigated the conflict, selected another available port, and reapplied the configuration. This demonstrated that successful configuration validation does not necessarily guarantee that the deployment environment is free of runtime conflicts.
+- Used heap memory: 82 MB
+- Live threads: 15
+- Loaded classes: 3,083
 
-Another observation was that Terraform could manage the container replacement automatically after the initial modification failed. Once the configuration was corrected, Terraform identified the incomplete container and successfully replaced it without requiring manual deletion of the managed resources.
+The increase in used heap memory demonstrated changes in application memory consumption.
 
-Overall, Terraform provided a more structured and repeatable method of managing the application's infrastructure. A potential improvement would be introducing input variables for settings such as the external port, memory allocation, and container name. This would make the configuration easier to reuse across different environments without directly editing the main configuration file.
+This observation alone does not indicate a memory leak because Java manages heap memory through garbage collection.
 
-### Terraform Project Files
+### Memory Sampling
 
-The Infrastructure as Code implementation includes the following files:
+VisualVM's Memory Sampler was used to inspect live Java objects.
 
-- terraform/main.tf - Defines the Docker provider, image reference, network, container, and application URL output.
-- terraform/.terraform.lock.hcl - Records the selected provider dependency version.
-- .gitignore - Excludes generated Terraform state, provider downloads, temporary files, and other build artifacts.
+The heap histogram displayed object types including:
 
-Terraform also generates local state files during execution. These files are excluded from version control because they contain environment-specific infrastructure information.
+- jdk.internal.vm.FillerElement[]
+- byte[]
+- java.lang.String
+- java.lang.Class
+- java.lang.Object[]
 
-The final main.tf retains the modified infrastructure configuration using port 8095 and a 768 MiB memory limit.
+The memory sampler provided additional information about the distribution of live objects in memory.
 
-To reproduce the original modification sequence, the initial configuration must first be deployed using port 8090 and 512 MiB of memory. The configuration can then be updated to port 8095 and 768 MiB before generating another plan and applying the changes.
+Software profiling helps developers understand application behavior and investigate possible performance bottlenecks.
+
+## Kubernetes Deployment
+
+Kubernetes was implemented during an earlier CEN4802 assignment.
+
+The repository contains Kubernetes deployment and service configuration files in the `k8s` directory.
+
+The earlier implementation demonstrated deploying the application using Docker Desktop Kubernetes.
+
+Kubernetes provides container orchestration capabilities, including replica management and service networking.
+
+The final automated staging deployment primarily uses Terraform and Docker rather than Kubernetes.
+
+The Kubernetes implementation remains part of the overall coursework and demonstrates an additional deployment approach.
 
 ## Project Files
 
-Important project files include:
+Important files include:
 
-- BuildServer.java - Main Java application and logging implementation.
-- BuildServerTest.java - JUnit tests.
-- pom.xml - Maven build configuration.
-- logging.properties - Logging configuration.
-- Dockerfile - Docker container configuration.
-- Jenkinsfile - Jenkins pipeline configuration.
-- Kubernetes configuration files - Deployment resources.
-- terraform/main.tf - Terraform Infrastructure as Code configuration.
-- terraform/.terraform.lock.hcl - Terraform provider dependency lock file.
-- .gitignore - Version control exclusions.
+- `BuildServer.java` - Main Java application.
+- `BuildServerTest.java` - Automated JUnit tests.
+- `pom.xml` - Maven configuration.
+- `logging.properties` - Application logging configuration.
+- `Dockerfile` - Container configuration.
+- `Jenkinsfile` - Integrated DevOps pipeline.
+- `terraform/main.tf` - Terraform infrastructure configuration.
+- `terraform/.terraform.lock.hcl` - Terraform provider version information.
+- `scripts/smoke-test.ps1` - Automated HTTP smoke testing.
+- `scripts/load-test.js` - Automated performance testing.
+- `k8s/` - Kubernetes deployment configurations.
+- `.gitignore` - Excludes generated files and temporary data.
 
-Generated build files, application logs, Terraform state files, and downloaded provider files are excluded from version control.
+## Reproducing the Project
 
-## Previous Coursework
+The following tools are required:
 
-The BuildProcessDemo application was originally developed and expanded through previous CEN4802 assignments.
+- Java JDK
+- Apache Maven or Eclipse with Maven integration
+- Git
+- Jenkins
+- Docker Desktop
+- Terraform
+- Grafana k6
+- PowerShell
 
-The project incorporates work involving Java application development, Maven builds, JUnit testing, Jenkins continuous integration, Docker containerization, Kubernetes deployment, application logging, deployment automation, and Infrastructure as Code.
+VisualVM is required for the software profiling demonstration.
 
-The Infrastructure as Code implementation reuses the existing BuildProcessDemo application and Docker image while introducing Terraform to manage the application's deployment infrastructure.
+The Jenkinsfile includes workstation-specific paths for Docker, Terraform, and k6. These paths must be updated when using another computer.
+
+The Jenkins installation must also have access to Docker Desktop and the required command-line tools.
+
+### Step 1 - Clone the Repository
+
+    git clone https://github.com/CGadDev/BuildProcessDemo.git
+
+    cd BuildProcessDemo
+
+    git switch --track origin/final-project-devops
+
+### Step 2 - Build the Application
+
+    mvn clean package
+
+Alternatively, use Eclipse's Maven build option.
+
+### Step 3 - Configure Jenkins
+
+Create a Jenkins Pipeline job.
+
+Use the following repository:
+
+https://github.com/CGadDev/BuildProcessDemo.git
+
+Branch:
+
+`*/final-project-devops`
+
+Script path:
+
+`Jenkinsfile`
+
+Ensure that Jenkins has JDK and Maven tool installations configured using the names referenced by the Jenkinsfile.
+
+### Step 4 - Run the Jenkins Pipeline
+
+Open the Jenkins job and select Build Now.
+
+Jenkins will automatically execute the integrated build, testing, deployment, and performance validation stages.
+
+### Step 5 - Verify Deployment
+
+Open:
+
+http://localhost:8095/greet?name=DevOps
+
+Verify the running container:
+
+    docker ps --filter "name=build-demo-iac"
+
+### Step 6 - Inspect Logs and Monitoring
+
+View application logs:
+
+    docker logs --tail 40 build-demo-iac
+
+View container resource usage:
+
+    docker stats build-demo-iac
+
+View running processes:
+
+    docker top build-demo-iac
+
+### Step 7 - Profile the Application
+
+Run the Java application locally through Eclipse.
+
+Open VisualVM and select the BuildServer process.
+
+Use the Monitor and Sampler tabs to inspect JVM activity.
+
+Generate additional HTTP traffic using Grafana k6 to observe application behavior.
+
+## Troubleshooting and Lessons Learned
+
+Several issues were encountered during development.
+
+### Jenkins Terraform PATH
+
+Terraform initially worked through PowerShell but was not recognized by Jenkins.
+
+The issue occurred because Jenkins did not have the same executable search path as the user's PowerShell environment.
+
+The Jenkinsfile was updated to make Terraform available using the withEnv() Pipeline step.
+
+After this correction, Jenkins successfully executed the Terraform stages.
+
+### Jenkins Pipeline Syntax
+
+An initial environment configuration caused a Groovy compilation error.
+
+The configuration was corrected by using the supported withEnv() syntax.
+
+The corrected pipeline subsequently completed successfully.
+
+### Docker Image Integration
+
+The original Terraform configuration referenced a manually created Docker image.
+
+The final implementation introduced an image_name variable.
+
+This allows Jenkins to deploy the Docker image generated during the current build instead of relying on a manually specified image.
+
+### Terraform Port Conflict
+
+During the earlier Infrastructure as Code assignment, a container deployment failed because port 8091 was occupied by another process.
+
+The conflict was investigated using PowerShell.
+
+The configuration was updated to use port 8095, allowing the container to deploy successfully.
+
+This demonstrated that successful configuration validation does not guarantee that deployment will succeed in every environment.
+
+### Performance Testing
+
+Grafana k6 was used to generate HTTP traffic and evaluate response times.
+
+The application passed the configured thresholds during local testing.
+
+Integrating k6 into Jenkins allows performance failures to be reported automatically during the pipeline.
+
+## Final Project Summary
+
+The completed BuildProcessDemo project demonstrates all ten required DevOps concepts:
+
+1. Version control using Git and GitHub.
+2. Build automation using Maven.
+3. Unit testing using JUnit.
+4. Continuous integration using Jenkins.
+5. Application containerization using Docker.
+6. Application deployment using Terraform and Docker.
+7. Application logging using java.util.logging.
+8. Systems monitoring using Docker Stats and Docker Top.
+9. Software profiling using VisualVM.
+10. Infrastructure as Code using Terraform.
+
+The advanced enhancements include automated staging deployment, HTTP smoke testing, and performance validation using Grafana k6.
+
+The project demonstrates how previously separate development, testing, deployment, and operational tools can be combined into a cohesive workflow.
+
+## Conclusion
+
+The BuildProcessDemo final project allowed me to integrate the concepts studied throughout CEN4802 into a complete DevOps workflow.
+
+The most significant improvement was extending the existing Jenkins pipeline to include automated infrastructure deployment and performance validation.
+
+Terraform reduced the need for manual deployment configuration, while automated smoke testing and Grafana k6 provided additional verification that the deployed application worked correctly.
+
+Application logging, Docker monitoring, and VisualVM profiling provided insight into the application's runtime behavior.
+
+Overall, this project demonstrated the importance of automation, integration, troubleshooting, and operational visibility throughout the software development lifecycle.
+
+## Acknowledgments
+
+BuildProcessDemo was originally developed and expanded through previous CEN4802 assignments.
+
+Existing work involving Maven, JUnit, Jenkins, Docker, Kubernetes, logging, and Terraform was reused and extended for the final project.
+
+Previous experience with Grafana k6 from CEN4025 informed the performance-testing implementation.
