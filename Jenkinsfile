@@ -48,7 +48,7 @@ pipeline {
                         bat 'where terraform'
                         bat 'terraform version'
 
-                        bat 'terraform init -input=false'
+                        bat 'terraform init -input=false -plugin-dir="C:/Users/Owner/terraform-provider-mirror"'
                         bat 'terraform validate'
 
                         bat 'terraform plan -input=false -var="image_name=buildprocessdemo:final-%BUILD_NUMBER%" -out=staging.tfplan'
